@@ -161,7 +161,7 @@ public class WorldGenForestAltarRuin extends TCDirectionalGen {
     public ItemStack randLoot() {
         final int picker = this.rand.nextInt(18);
         if (picker < 6) {
-            return new ItemStack(TCBlockRegistry.bambooChute, this.rand.nextInt(20) + 1);
+            return new ItemStack(TCItemRegistry.bambooChute, this.rand.nextInt(20) + 1);
         }
         if (picker < 10) {
             return new ItemStack(TCItemRegistry.scale, this.rand.nextInt(3) + 1);
