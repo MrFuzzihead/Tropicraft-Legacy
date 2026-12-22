@@ -110,7 +110,8 @@ public class ModelFailgull extends ModelBase {
         super.setRotationAngles(f, f1, f2, f3, f4, f5, e);
         this.LowerLeg1.rotateAngleX = MathHelper.cos(f * 0.6662f) * 1.4f * f1;
         this.LowerLeg11.rotateAngleX = MathHelper.cos(f * 0.6662f + 3.141593f) * 1.4f * f1;
-        this.RightWing.rotateAngleZ = f2;
-        this.RightWing1.rotateAngleZ = -f2;
+        final float wingFlap = MathHelper.sin(f2 * 0.4f) / 2.0f;
+        this.RightWing.rotateAngleZ = wingFlap;
+        this.RightWing1.rotateAngleZ = -wingFlap;
     }
 }
