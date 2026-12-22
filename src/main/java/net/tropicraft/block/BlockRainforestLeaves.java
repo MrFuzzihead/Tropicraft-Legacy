@@ -35,7 +35,9 @@ public class BlockRainforestLeaves extends BlockLeaves {
     }
 
     public int damageDropped(final int meta) {
-        return meta & 0x3;
+        final int type = meta & 0x3;
+        // Kapok leaves belong to the mahogany tree family. Sapling metadata 0 is Palm, so remap them to Mahogany.
+        return type == 0 ? 1 : type;
     }
 
     public String getUnlocalizedName() {
