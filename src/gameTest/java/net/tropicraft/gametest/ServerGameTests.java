@@ -11,6 +11,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
 import java.util.zip.CRC32;
@@ -74,6 +75,9 @@ import net.tropicraft.world.biomes.BiomeGenTropicraft;
 import net.tropicraft.world.chunk.ChunkProviderTropicraft;
 import net.tropicraft.world.location.TownKoaVillage;
 import net.tropicraft.world.worldgen.WorldGenCoral;
+import net.tropicraft.world.worldgen.WorldGenForestAltarRuin;
+import net.tropicraft.world.worldgen.WorldGenHomeTree;
+import net.tropicraft.world.worldgen.WorldGenSunkenShip;
 
 import com.mojang.authlib.GameProfile;
 
@@ -122,6 +126,7 @@ public final class ServerGameTests {
         tropicalFishTicksWithoutItsSchoolPath();
         itemNamesFollowTheRegisterConvention();
         blockNamesFollowTheRegisterConvention();
+        bambooLootUsesTheItemNotTheBlock();
         craftingAndSmeltingRecipesAreUnchanged();
         creativePlayersAreNotTargeted();
         passiveAnimalsAreNotHostileMobs();
@@ -1882,6 +1887,40 @@ public final class ServerGameTests {
 
     private static String describe(final ItemStack[] ingredients) {
         return "[" + ingredients[0] + ", " + ingredients[1] + "]";
+    }
+
+    // ---------------------------------------------------------------------------------------------------------
+    // Bamboo loot (regression: block stacks do not match the item used by recipes)
+    // ---------------------------------------------------------------------------------------------------------
+
+    /**
+     * Loot must contain the same bamboo item used by recipes. Using the block directly creates an {@link ItemBlock},
+     * which is a different item and cannot be consumed by those recipes.
+     */
+    private static void bambooLootUsesTheItemNotTheBlock() {
+        final WorldServer world = MinecraftServer.getServer()
+            .worldServerForDimension(0);
+        if (world == null) {
+            fail("bamboo loot uses the item not the block", "no overworld");
+            return;
+        }
+        final Random random = new Random() {
+
+            @Override
+            public int nextInt(final int bound) {
+                return 0;
+            }
+        };
+        assertBambooLoot("sunken ship", new WorldGenSunkenShip(world, random).randLoot());
+        assertBambooLoot("forest altar", new WorldGenForestAltarRuin(world, random).randLoot());
+        assertBambooLoot("home tree", new WorldGenHomeTree(world, random).randLoot());
+    }
+
+    private static void assertBambooLoot(final String generator, final ItemStack stack) {
+        assertTrue(
+            generator + " loot uses the item not the block",
+            stack.getItem() == TCItemRegistry.bambooChute,
+            "expected " + TCItemRegistry.bambooChute + ", got " + stack.getItem());
     }
 
     // ---------------------------------------------------------------------------------------------------------
