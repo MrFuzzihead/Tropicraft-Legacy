@@ -1,5 +1,11 @@
 package net.tropicraft.client.entity.model;
 
+import java.lang.reflect.Field;
+
+import net.minecraft.client.model.ModelBox;
+import net.minecraft.client.model.ModelRenderer;
+import net.minecraft.client.model.PositionTextureVertex;
+
 import org.junit.Assert;
 import org.junit.Test;
 
@@ -22,6 +28,13 @@ public class ModelFailgullTest {
     }
 
     @Test
+    public void wingsHaveNonZeroThicknessToPreventZFighting() throws ReflectiveOperationException {
+        final ModelFailgull model = new ModelFailgull();
+        assertWingThickness(model.RightWing);
+        assertWingThickness(model.RightWing1);
+    }
+
+    @Test
     public void wingsStayBoundedAndOppositeOverLongLivedEntity() {
         final ModelFailgull model = new ModelFailgull();
 
@@ -33,6 +46,23 @@ public class ModelFailgullTest {
             Assert.assertTrue("left wing exceeded its flap bound at age " + age, Math.abs(left) <= MAX_WING_ANGLE);
             Assert.assertEquals("wings must mirror each other at age " + age, -right, left, ANGLE_TOLERANCE);
         }
+    }
+
+    private static void assertWingThickness(final ModelRenderer wing) throws ReflectiveOperationException {
+        Assert.assertEquals(1, wing.cubeList.size());
+        final ModelBox box = (ModelBox) wing.cubeList.get(0);
+        final Field verticesField = ModelBox.class.getDeclaredField("vertexPositions");
+        verticesField.setAccessible(true);
+        final PositionTextureVertex[] vertices = (PositionTextureVertex[]) verticesField.get(box);
+        float minX = Float.POSITIVE_INFINITY;
+        float maxX = Float.NEGATIVE_INFINITY;
+        for (final PositionTextureVertex vertex : vertices) {
+            minX = Math.min(minX, (float) vertex.vector3D.xCoord);
+            maxX = Math.max(maxX, (float) vertex.vector3D.xCoord);
+        }
+        Assert.assertEquals(-0.002f, minX, 0.0001f);
+        Assert.assertEquals(0.002f, maxX, 0.0001f);
+        Assert.assertTrue("wing must have non-zero thickness", maxX > minX);
     }
 
     private static void setAge(final ModelFailgull model, final float age) {
