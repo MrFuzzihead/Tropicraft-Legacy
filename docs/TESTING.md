@@ -163,7 +163,9 @@ which is why the in-game suite asserts behaviour rather than just booting.
 
 ## CI
 
-`.github/workflows/build-and-test.yml` runs the GTNH reusable workflow, which runs `check` - so unit tests, the
-coverage floors, spotless and the game test compilation gate every PR. The game test itself is not part of CI yet:
-it needs a server directory and about half a minute of boot time, so it is worth adding as a separate job before it
-is required.
+`.github/workflows/build-and-test.yml` runs the GTNH reusable workflow for the build, generic server smoke test,
+and the usual static/unit checks. Its `full-test-harnesses` job also runs `check`, `gameTestServer`,
+`jacocoTestReport`, `jacocoGameTestReport`, and `jacocoCoverageSummary`. The job creates the required server EULA and
+world properties, runs the in-game suite in a fresh world, and uploads the reports and server logs as an artifact.
+The game test therefore runs in full on every PR and push to `main`/`master`, rather than only being compiled by
+`check`.
