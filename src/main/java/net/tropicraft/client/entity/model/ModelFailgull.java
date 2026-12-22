@@ -62,13 +62,13 @@ public class ModelFailgull extends ModelBase {
         this.LowerBody2.rotateAngleY = 0.0f;
         this.LowerBody2.rotateAngleZ = 0.0f;
         this.LowerBody2.mirror = false;
-        (this.RightWing = new ModelRenderer((ModelBase) this, 0, 0)).addBox(0.0f, 0.0f, 0.0f, 0, 2, 5);
+        (this.RightWing = new ModelRenderer((ModelBase) this, 0, 0)).addBox(0.0f, 0.0f, 0.0f, 0, 2, 5, 0.002f);
         this.RightWing.setRotationPoint(-1.0f, 18.0f, 0.0f);
         this.RightWing.rotateAngleX = -0.06981f;
         this.RightWing.rotateAngleY = -0.06981f;
         this.RightWing.rotateAngleZ = 0.0f;
         this.RightWing.mirror = false;
-        (this.RightWing1 = new ModelRenderer((ModelBase) this, 0, 0)).addBox(0.0f, 0.0f, 0.0f, 0, 2, 5);
+        (this.RightWing1 = new ModelRenderer((ModelBase) this, 0, 0)).addBox(0.0f, 0.0f, 0.0f, 0, 2, 5, 0.002f);
         this.RightWing1.setRotationPoint(2.0f, 18.0f, 0.0f);
         this.RightWing1.rotateAngleX = -0.06981f;
         this.RightWing1.rotateAngleY = 0.06981f;
@@ -110,7 +110,8 @@ public class ModelFailgull extends ModelBase {
         super.setRotationAngles(f, f1, f2, f3, f4, f5, e);
         this.LowerLeg1.rotateAngleX = MathHelper.cos(f * 0.6662f) * 1.4f * f1;
         this.LowerLeg11.rotateAngleX = MathHelper.cos(f * 0.6662f + 3.141593f) * 1.4f * f1;
-        this.RightWing.rotateAngleZ = f2;
-        this.RightWing1.rotateAngleZ = -f2;
+        final float wingFlap = MathHelper.sin(f2 * 0.4f) / 2.0f;
+        this.RightWing.rotateAngleZ = wingFlap;
+        this.RightWing1.rotateAngleZ = -wingFlap;
     }
 }
