@@ -142,6 +142,7 @@ public final class ServerGameTests {
         overworldFlowersRespectTheBiomeGate();
         overworldFlowerCountIsConfigurable();
         eihChanceInOverworldKeepsHeadsRare();
+        tropicalLeafDecayRespectsSupport();
         return failures;
     }
 
@@ -1921,6 +1922,111 @@ public final class ServerGameTests {
             generator + " loot uses the item not the block",
             stack.getItem() == TCItemRegistry.bambooChute,
             "expected " + TCItemRegistry.bambooChute + ", got " + stack.getItem());
+    }
+
+    // ---------------------------------------------------------------------------------------------------------
+    // Tropical leaf decay (issue #62: intact Kapok, Palm and Mahogany canopies decayed on block updates)
+    // ---------------------------------------------------------------------------------------------------------
+
+    /**
+     * Generated leaves must survive a decay request while their supporting structure stands - including palm fronds
+     * disconnected from the trunk and Kapok/Mahogany leaf chains longer than vanilla's four-step search - and must
+     * decay once the supporting logs are gone. Player-placed leaves are permanent, and fruit-tree leaves keep vanilla
+     * decay.
+     */
+    private static void tropicalLeafDecayRespectsSupport() {
+        final WorldServer world = MinecraftServer.getServer()
+            .worldServerForDimension(0);
+        if (world == null) {
+            fail("tropical leaf decay respects support", "no overworld");
+            return;
+        }
+        try {
+            final int x = 1024;
+            final int y = 80;
+            final int z = 1024;
+            // Load the neighbourhood: the checks place blocks up to x + 32 and the log notification scans
+            // a 16-block radius, so a single chunk is not enough.
+            for (int chunkX = (x >> 4) - 1; chunkX <= (x >> 4) + 2; ++chunkX) {
+                for (int chunkZ = (z >> 4) - 1; chunkZ <= (z >> 4) + 2; ++chunkZ) {
+                    world.getChunkFromChunkCoords(chunkX, chunkZ);
+                }
+            }
+
+            // A disconnected palm frond: seven blocks out and one up from the top log, with no leaf path to it.
+            world.setBlock(x, y, z, TCBlockRegistry.logs, 0, 3);
+            world.setBlock(x + 7, y + 1, z, TCBlockRegistry.palmLeaves, 0, 3);
+            TCBlockRegistry.palmLeaves.beginLeavesDecay(world, x + 7, y + 1, z);
+            TCBlockRegistry.palmLeaves.updateTick(world, x + 7, y + 1, z, new Random(1));
+            assertTrue(
+                "an intact disconnected palm frond survives a decay request",
+                world.getBlock(x + 7, y + 1, z) == TCBlockRegistry.palmLeaves
+                    && (world.getBlockMetadata(x + 7, y + 1, z) & 8) == 0,
+                "the frond decayed while its log stood");
+
+            world.setBlockToAir(x, y, z);
+            TCBlockRegistry.palmLeaves.beginLeavesDecay(world, x + 7, y + 1, z);
+            TCBlockRegistry.palmLeaves.updateTick(world, x + 7, y + 1, z, new Random(1));
+            assertTrue(
+                "a palm frond decays once its log is gone",
+                world.getBlock(x + 7, y + 1, z) == Blocks.air,
+                "the frond survived after its log was removed");
+
+            // A ten-leaf Mahogany chain: beyond vanilla's four-step search, reachable only through the chain.
+            world.setBlock(x, y, z, TCBlockRegistry.logs, 1, 3);
+            for (int dx = 1; dx <= 10; ++dx) {
+                world.setBlock(x + dx, y, z, TCBlockRegistry.rainforestLeaves, 1, 3);
+            }
+            TCBlockRegistry.rainforestLeaves.beginLeavesDecay(world, x + 10, y, z);
+            TCBlockRegistry.rainforestLeaves.updateTick(world, x + 10, y, z, new Random(1));
+            assertTrue(
+                "an intact long leaf chain survives a decay request",
+                world.getBlock(x + 10, y, z) == TCBlockRegistry.rainforestLeaves
+                    && (world.getBlockMetadata(x + 10, y, z) & 8) == 0,
+                "the chain end decayed while its log stood");
+
+            world.setBlockToAir(x, y, z);
+            TCBlockRegistry.rainforestLeaves.beginLeavesDecay(world, x + 10, y, z);
+            TCBlockRegistry.rainforestLeaves.updateTick(world, x + 10, y, z, new Random(1));
+            assertTrue(
+                "a leaf chain decays once its log is gone",
+                world.getBlock(x + 10, y, z) == Blocks.air,
+                "the chain end survived after its log was removed");
+
+            // Breaking a mahogany log requests decay checks on distant canopy leaves.
+            world.setBlock(x, y, z, TCBlockRegistry.logs, 1, 3);
+            world.setBlock(x + 10, y, z, TCBlockRegistry.rainforestLeaves, 1, 3);
+            TCBlockRegistry.logs.breakBlock(world, x, y, z, TCBlockRegistry.logs, 1);
+            assertTrue(
+                "breaking a tropical log notifies distant canopy leaves",
+                (world.getBlockMetadata(x + 10, y, z) & 8) != 0,
+                "the canopy leaf was not marked for a decay check");
+            world.setBlockToAir(x, y, z);
+
+            // A player-placed leaf is permanent: onBlockPlaced sets the persistent bit and decay requests skip it.
+            final int placedMeta = TCBlockRegistry.palmLeaves.onBlockPlaced(world, x, y, z, 1, 0.5f, 0.5f, 0.5f, 0);
+            assertTrue("player-placed leaves are marked persistent", (placedMeta & 4) != 0, "meta=" + placedMeta);
+            world.setBlock(x + 20, y, z, TCBlockRegistry.palmLeaves, placedMeta, 3);
+            TCBlockRegistry.palmLeaves.beginLeavesDecay(world, x + 20, y, z);
+            TCBlockRegistry.palmLeaves.updateTick(world, x + 20, y, z, new Random(1));
+            assertTrue(
+                "a player-placed leaf never decays",
+                world.getBlock(x + 20, y, z) == TCBlockRegistry.palmLeaves
+                    && (world.getBlockMetadata(x + 20, y, z) & 8) == 0,
+                "the placed leaf decayed");
+
+            // Fruit-variant rainforest leaves keep vanilla decay.
+            world.setBlock(x + 30, y, z, TCBlockRegistry.rainforestLeaves, 2, 3);
+            TCBlockRegistry.rainforestLeaves.beginLeavesDecay(world, x + 30, y, z);
+            TCBlockRegistry.rainforestLeaves.updateTick(world, x + 30, y, z, new Random(1));
+            assertTrue(
+                "an unsupported fruit-variant leaf still decays",
+                world.getBlock(x + 30, y, z) == Blocks.air,
+                "the fruit-variant leaf survived unsupported");
+        } catch (final Throwable t) {
+            t.printStackTrace();
+            fail("tropical leaf decay respects support", t.toString());
+        }
     }
 
     // ---------------------------------------------------------------------------------------------------------

@@ -7,6 +7,7 @@ import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.item.Item;
 import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
+import net.minecraft.world.World;
 import net.tropicraft.registry.TCBlockRegistry;
 import net.tropicraft.registry.TCCreativeTabRegistry;
 import net.tropicraft.util.TropicraftNames;
@@ -23,6 +24,39 @@ public class BlockPalmLeaves extends BlockLeaves {
 
     public boolean isOpaqueCube() {
         return false;
+    }
+
+    @Override
+    public int onBlockPlaced(final World world, final int x, final int y, final int z, final int side, final float hitX,
+        final float hitY, final float hitZ, final int metadata) {
+        // Leaves placed by a player are permanent. World generation bypasses this hook, so generated canopy
+        // leaves stay decayable.
+        return LeafDecay.persistentMetadata(metadata);
+    }
+
+    @Override
+    public void beginLeavesDecay(final World world, final int x, final int y, final int z) {
+        LeafDecay.requestDecay(world, x, y, z);
+    }
+
+    @Override
+    public void updateTick(final World world, final int x, final int y, final int z, final Random random) {
+        if (world.isRemote) {
+            return;
+        }
+        final int metadata = world.getBlockMetadata(x, y, z);
+        if (!LeafDecay.hasDecayRequest(metadata) || LeafDecay.isPersistent(metadata)) {
+            return;
+        }
+        // Palm crowns are deliberately disconnected from the trunk: outer fronds sit up to eleven blocks away
+        // in Manhattan distance and are not connected by leaves. Keep the leaf while a leaf path to a sustaining
+        // block or a palm log nearby exists, and let it decay only once the supporting structure is gone.
+        if (LeafDecay.hasLeafPathToSustainingBlock(world, x, y, z, LeafDecay.MAX_LEAF_PATH)
+            || LeafDecay.hasMatchingLogNearby(world, x, y, z, LeafDecay.PALM_LOG_RADIUS, TCBlockRegistry.logs, 0)) {
+            LeafDecay.clearDecayRequest(world, x, y, z, metadata);
+            return;
+        }
+        LeafDecay.removeLeaf(this, world, x, y, z, metadata);
     }
 
     @SideOnly(Side.CLIENT)
