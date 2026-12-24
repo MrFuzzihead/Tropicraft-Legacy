@@ -11,6 +11,7 @@ import net.tropicraft.event.TCBlockEvents;
 import net.tropicraft.event.TCItemEvents;
 import net.tropicraft.event.TCMiscEvents;
 import net.tropicraft.event.TCPacketEvents;
+import net.tropicraft.event.TCSpawnEvents;
 import net.tropicraft.proxy.ISuperProxy;
 import net.tropicraft.registry.TCBlockRegistry;
 import net.tropicraft.registry.TCCommandRegistry;
@@ -92,6 +93,7 @@ public class Tropicraft {
         TCEntityRegistry.init();
         Tropicraft.proxy.initRenderRegistry();
         MinecraftForge.EVENT_BUS.register(new TCBlockEvents());
+        MinecraftForge.EVENT_BUS.register(new TCSpawnEvents());
         MinecraftForge.EVENT_BUS.register(new TCItemEvents());
         final TCMiscEvents misc = new TCMiscEvents();
         MinecraftForge.EVENT_BUS.register(misc);

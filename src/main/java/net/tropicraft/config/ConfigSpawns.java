@@ -115,6 +115,17 @@ public class ConfigSpawns implements IConfigCategory {
     public static int seaUrchinMinGroup;
     public static int seaUrchinMaxGroup;
 
+    /**
+     * How often (in ticks, 20 per second) the custom passive spawner attempts a spawn near each player. 0 disables it.
+     */
+    @ConfigComment({
+        "How often the custom passive spawner attempts a spawn near each player, in ticks (20 per second). 0 disables the custom spawner." })
+    public static int creatureSpawnIntervalTicks;
+    /**
+     * Maximum number of passive Tropics mobs loaded at once before the custom spawner stops spawning. 0 disables it.
+     */
+    public static int creatureSpawnMaxPassives;
+
     public String getConfigFileName() {
         return "Tropicraft_Spawns";
     }
@@ -128,6 +139,8 @@ public class ConfigSpawns implements IConfigCategory {
     }
 
     static {
+        ConfigSpawns.creatureSpawnIntervalTicks = 100;
+        ConfigSpawns.creatureSpawnMaxPassives = 24;
         ConfigSpawns.treeFrogBlueWeight = 10;
         ConfigSpawns.treeFrogBlueMinGroup = 1;
         ConfigSpawns.treeFrogBlueMaxGroup = 2;
