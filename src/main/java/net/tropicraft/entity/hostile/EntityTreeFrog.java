@@ -1,5 +1,7 @@
 package net.tropicraft.entity.hostile;
 
+import java.util.Random;
+
 import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityCreature;
 import net.minecraft.entity.EntityLivingBase;
@@ -24,6 +26,14 @@ import io.netty.buffer.ByteBuf;
 
 public abstract class EntityTreeFrog extends EntityTropicraftAnimal
     implements IEntityAdditionalSpawnData, IRangedAttackMob {
+
+    /**
+     * Smallest gap, in ticks, between leaps. The old code rolled 0-3, so a frog could leap again almost immediately.
+     */
+    static final int MIN_JUMP_DELAY = 4;
+
+    /** Largest gap, in ticks, between leaps. */
+    static final int MAX_JUMP_DELAY = 9;
 
     public int type;
     public int jumpDelay;
@@ -60,6 +70,29 @@ public abstract class EntityTreeFrog extends EntityTropicraftAnimal
         return true;
     }
 
+    /**
+     * Ticks to wait before the next leap. Bounded below by {@link #MIN_JUMP_DELAY} so the leap loop cannot
+     * retrigger every other tick, which read as the frogs running at "mach 9" (issue #63).
+     */
+    static int rollJumpDelay(final Random rand) {
+        return MIN_JUMP_DELAY + rand.nextInt(MAX_JUMP_DELAY - MIN_JUMP_DELAY + 1);
+    }
+
+    @Override
+    public boolean getCanSpawnHere() {
+        // Frogs live in the creature list now (see BiomeGenTropicraft), which vanilla spawns on peaceful too.
+        // They were in the monster list before, where peaceful suppressed them, and their poison attack is
+        // already peaceful-gated - keep the spawn itself peaceful-gated so that does not change.
+        if (this.worldObj != null && this.worldObj.difficultySetting == EnumDifficulty.PEACEFUL) {
+            return false;
+        }
+        return super.getCanSpawnHere();
+    }
+
+    /** Frogs leap constantly; a 5-health mob taking fall damage from its own leaps is not the point (issue #63). */
+    @Override
+    protected void fall(final float f) {}
+
     public void updateAITasks() {
         super.updateAITasks();
         if (!this.getNavigator()
@@ -69,7 +102,7 @@ public abstract class EntityTreeFrog extends EntityTropicraftAnimal
                     --this.jumpDelay;
                 }
                 if (this.jumpDelay <= 0) {
-                    this.jumpDelay = this.rand.nextInt(4);
+                    this.jumpDelay = rollJumpDelay(this.rand);
                     this.getNavigator()
                         .onUpdateNavigation();
                     this.jump();
@@ -112,9 +145,11 @@ public abstract class EntityTreeFrog extends EntityTropicraftAnimal
                     }
                 }
             } else if (this.leapVecX != 0.0) {
-                double speed = 0.1;
+                // Halved from the original 0.1 / 0.2: this fired every tick while airborne, compounding with the
+                // launch speed, so a frog accelerated through the whole leap instead of travelling on it.
+                double speed = 0.05;
                 if (this.isInWater()) {
-                    speed = 0.2;
+                    speed = 0.1;
                 }
                 final double dist2 = Math.sqrt(this.leapVecX * this.leapVecX + this.leapVecZ * this.leapVecZ);
                 this.motionX += this.leapVecX / dist2 * speed;
