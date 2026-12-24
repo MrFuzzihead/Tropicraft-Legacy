@@ -46,22 +46,30 @@ import net.minecraftforge.common.util.FakePlayerFactory;
 import net.tropicraft.block.tileentity.TileEntityEIHMixer;
 import net.tropicraft.block.tileentity.TileEntityKoaChest;
 import net.tropicraft.config.ConfigGenRates;
+import net.tropicraft.config.ConfigSpawns;
 import net.tropicraft.drinks.Drink;
 import net.tropicraft.drinks.Ingredient;
 import net.tropicraft.economy.ItemEntry;
 import net.tropicraft.economy.ItemValues;
 import net.tropicraft.entity.hostile.EntityAshenHunter;
 import net.tropicraft.entity.hostile.EntityEIH;
+import net.tropicraft.entity.hostile.EntityTreeFrogBlue;
+import net.tropicraft.entity.hostile.EntityTreeFrogRed;
+import net.tropicraft.entity.hostile.EntityTreeFrogYellow;
 import net.tropicraft.entity.hostile.EntityTropiCreeper;
 import net.tropicraft.entity.koa.EntityKoaBase;
 import net.tropicraft.entity.koa.EntityKoaHunter;
 import net.tropicraft.entity.passive.EntityIguana;
+import net.tropicraft.entity.passive.EntityTreeFrogGreen;
+import net.tropicraft.entity.passive.Failgull;
+import net.tropicraft.entity.passive.VMonkey;
 import net.tropicraft.entity.projectile.EntityDart;
 import net.tropicraft.entity.underdasea.EntityEagleRay;
 import net.tropicraft.entity.underdasea.EntityMarlin;
 import net.tropicraft.entity.underdasea.EntitySeahorse;
 import net.tropicraft.entity.underdasea.EntityTropicalFish;
 import net.tropicraft.entity.underdasea.EntityTropicraftWaterMob;
+import net.tropicraft.event.TCSpawnEvents;
 import net.tropicraft.info.TCNames;
 import net.tropicraft.item.ItemCocktail;
 import net.tropicraft.registry.TCBlockRegistry;
@@ -70,6 +78,7 @@ import net.tropicraft.registry.TCItemRegistry;
 import net.tropicraft.registry.TCKoaCurrencyRegistry;
 import net.tropicraft.util.TCSchematics;
 import net.tropicraft.util.TropicraftWorldUtils;
+import net.tropicraft.world.PassiveCreatureSpawner;
 import net.tropicraft.world.TCWorldGenerator;
 import net.tropicraft.world.biomes.BiomeGenTropicraft;
 import net.tropicraft.world.chunk.ChunkProviderTropicraft;
@@ -82,6 +91,7 @@ import net.tropicraft.world.worldgen.WorldGenSunkenShip;
 import com.mojang.authlib.GameProfile;
 
 import build.world.Build;
+import cpw.mods.fml.common.gameevent.TickEvent;
 import cpw.mods.fml.common.registry.EntityRegistry;
 
 /**
@@ -143,6 +153,7 @@ public final class ServerGameTests {
         overworldFlowerCountIsConfigurable();
         eihChanceInOverworldKeepsHeadsRare();
         tropicalLeafDecayRespectsSupport();
+        passiveCreaturesSpawnFromCustomSpawner();
         return failures;
     }
 
@@ -2032,6 +2043,239 @@ public final class ServerGameTests {
     // ---------------------------------------------------------------------------------------------------------
     // Reporting
     // ---------------------------------------------------------------------------------------------------------
+
+    // ---------------------------------------------------------------------------------------------------------
+    // Passive creatures (regression: issue #63's fix moved them into the creature list, where vanilla's random-Y,
+    // every-400-ticks animal pass almost never places them, so they stopped spawning at all)
+    // ---------------------------------------------------------------------------------------------------------
+
+    private static final int SPAWN_PLATFORM_X = 3000;
+    private static final int SPAWN_PLATFORM_Z = 3000;
+    private static final int SPAWN_PLATFORM_Y = 70;
+    private static final int SPAWN_PLATFORM_CHUNKS = 4;
+    private static int spawnPlatformSurface;
+
+    private static boolean isPassiveCreature(final Entity entity) {
+        return entity instanceof EntityTreeFrogBlue || entity instanceof EntityTreeFrogGreen
+            || entity instanceof EntityTreeFrogRed
+            || entity instanceof EntityTreeFrogYellow
+            || entity instanceof VMonkey
+            || entity instanceof EntityIguana
+            || entity instanceof Failgull;
+    }
+
+    private static int countPassives(final WorldServer world) {
+        int count = 0;
+        for (final Object object : world.loadedEntityList) {
+            if (isPassiveCreature((Entity) object)) {
+                ++count;
+            }
+        }
+        return count;
+    }
+
+    private static void killPassives(final WorldServer world) {
+        // Remove from the loaded list directly: this harness never ticks the world, so setDead alone would leave
+        // them counted by every later assertion.
+        for (final Object object : new ArrayList<Object>(world.loadedEntityList)) {
+            if (isPassiveCreature((Entity) object)) {
+                ((Entity) object).setDead();
+                world.loadedEntityList.remove(object);
+            }
+        }
+    }
+
+    private static int countOf(final WorldServer world, final Class<? extends Entity> type) {
+        int count = 0;
+        for (final Object object : world.loadedEntityList) {
+            if (type.isInstance((Entity) object)) {
+                ++count;
+            }
+        }
+        return count;
+    }
+
+    /** A flat grass platform painted as rainforest plains, so every passive (including frogs) is eligible. */
+    private static void buildSpawnPlatform(final WorldServer world) {
+        final int size = SPAWN_PLATFORM_CHUNKS * 16;
+        final int margin = 16;
+        if (spawnPlatformSurface == 0) {
+            int terrainTop = SPAWN_PLATFORM_Y;
+            for (int x = -margin; x < size + margin; x += 2) {
+                for (int z = -margin; z < size + margin; z += 2) {
+                    terrainTop = Math.max(terrainTop, world.getHeightValue(SPAWN_PLATFORM_X + x, SPAWN_PLATFORM_Z + z));
+                }
+            }
+            spawnPlatformSurface = terrainTop + 8;
+        }
+        final int surface = spawnPlatformSurface;
+        for (int x = -margin; x < size + margin; ++x) {
+            for (int z = -margin; z < size + margin; ++z) {
+                for (int y = surface - 4; y <= surface - 2; ++y) {
+                    world.setBlock(SPAWN_PLATFORM_X + x, y, SPAWN_PLATFORM_Z + z, Blocks.dirt);
+                }
+                world.setBlock(SPAWN_PLATFORM_X + x, surface - 1, SPAWN_PLATFORM_Z + z, Blocks.grass);
+                for (int y = surface; y <= surface + 12; ++y) {
+                    world.setBlockToAir(SPAWN_PLATFORM_X + x, y, SPAWN_PLATFORM_Z + z);
+                }
+            }
+        }
+        for (int cx = 0; cx < SPAWN_PLATFORM_CHUNKS; ++cx) {
+            for (int cz = 0; cz < SPAWN_PLATFORM_CHUNKS; ++cz) {
+                final Chunk chunk = world
+                    .getChunkFromChunkCoords((SPAWN_PLATFORM_X >> 4) + cx, (SPAWN_PLATFORM_Z >> 4) + cz);
+                Arrays.fill(chunk.getBiomeArray(), (byte) BiomeGenTropicraft.rainforestPlains.biomeID);
+                chunk.generateSkylightMap();
+            }
+        }
+    }
+
+    private static void passiveCreaturesSpawnFromCustomSpawner() {
+        final WorldServer tropics = TropicraftWorldUtils.tropics();
+        if (tropics == null) {
+            fail("passive creatures spawn from the custom spawner", "the Tropicraft dimension did not load");
+            return;
+        }
+        final int savedInterval = ConfigSpawns.creatureSpawnIntervalTicks;
+        final int savedMax = ConfigSpawns.creatureSpawnMaxPassives;
+        final int savedWeights[] = new int[] { ConfigSpawns.treeFrogBlueWeight, ConfigSpawns.treeFrogGreenWeight,
+            ConfigSpawns.treeFrogRedWeight, ConfigSpawns.treeFrogYellowWeight, ConfigSpawns.vMonkeyWeight,
+            ConfigSpawns.iguanaWeight, ConfigSpawns.failgullWeight };
+        try {
+            buildSpawnPlatform(tropics);
+            final int surface = spawnPlatformSurface;
+            killPassives(tropics);
+            ConfigSpawns.creatureSpawnIntervalTicks = 1;
+            ConfigSpawns.creatureSpawnMaxPassives = 1000;
+
+            // A fixed seed makes this a rate test, not a lottery: 400 attempts over a grass platform must produce
+            // every passive class, not just the ones whose old monster-list odds were kindest.
+            final PassiveCreatureSpawner spawner = new PassiveCreatureSpawner();
+            final Random rand = new Random(42L);
+            int spawned = 0;
+            for (int attempt = 0; attempt < 400; ++attempt) {
+                final int x = SPAWN_PLATFORM_X + rand.nextInt(SPAWN_PLATFORM_CHUNKS * 16);
+                final int z = SPAWN_PLATFORM_Z + rand.nextInt(SPAWN_PLATFORM_CHUNKS * 16);
+                spawned += spawner.trySpawnAt(tropics, rand, x, z);
+            }
+            assertTrue(
+                "custom spawner produces passives",
+                spawned >= 20,
+                "only " + spawned + " spawned in 400 attempts");
+            assertTrue(
+                "blue tree frogs spawn",
+                countOf(tropics, EntityTreeFrogBlue.class) >= 1,
+                countOf(tropics, EntityTreeFrogBlue.class) + " blue frogs");
+            assertTrue(
+                "green tree frogs spawn",
+                countOf(tropics, EntityTreeFrogGreen.class) >= 1,
+                countOf(tropics, EntityTreeFrogGreen.class) + " green frogs");
+            assertTrue(
+                "red tree frogs spawn",
+                countOf(tropics, EntityTreeFrogRed.class) >= 1,
+                countOf(tropics, EntityTreeFrogRed.class) + " red frogs");
+            assertTrue(
+                "yellow tree frogs spawn",
+                countOf(tropics, EntityTreeFrogYellow.class) >= 1,
+                countOf(tropics, EntityTreeFrogYellow.class) + " yellow frogs");
+            assertTrue(
+                "v-monkeys spawn",
+                countOf(tropics, VMonkey.class) >= 1,
+                countOf(tropics, VMonkey.class) + " v-monkeys");
+            assertTrue(
+                "iguanas spawn",
+                countOf(tropics, EntityIguana.class) >= 1,
+                countOf(tropics, EntityIguana.class) + " iguanas");
+            assertTrue(
+                "failgulls spawn",
+                countOf(tropics, Failgull.class) >= 1,
+                countOf(tropics, Failgull.class) + " failgulls");
+
+            // Ground mobs sit exactly on the surface air block; failgulls fly 3-5 blocks above it.
+            boolean groundAltitudesOk = true;
+            boolean flyerAltitudeOk = false;
+            for (final Object object : tropics.loadedEntityList) {
+                final Entity entity = (Entity) object;
+                if (entity instanceof Failgull) {
+                    flyerAltitudeOk |= entity.posY >= surface + 3 && entity.posY <= surface + 5;
+                } else if (isPassiveCreature(entity)) {
+                    groundAltitudesOk &= Math.abs(entity.posY - surface) < 0.01D;
+                }
+            }
+            assertTrue("ground passives spawn on the surface", groundAltitudesOk, "a ground passive had the wrong Y");
+            assertTrue("failgulls spawn in the air above the surface", flyerAltitudeOk, "no failgull was airborne");
+
+            // The v-monkey predicate, both ways: solid ground in daylight passes, air below fails.
+            final VMonkey monkey = new VMonkey(tropics);
+            monkey.setPosition(SPAWN_PLATFORM_X + 8.5, surface, SPAWN_PLATFORM_Z + 8.5);
+            assertTrue(
+                "v-monkey can spawn on solid ground",
+                monkey.getCanSpawnHere(),
+                "predicate rejected solid ground");
+            monkey.setPosition(SPAWN_PLATFORM_X + 8.5, surface + 2, SPAWN_PLATFORM_Z + 8.5);
+            assertTrue(
+                "v-monkey cannot spawn with air below",
+                !monkey.getCanSpawnHere(),
+                "predicate accepted air below");
+            monkey.setDead();
+
+            // The cap: with a cap of 3, spawning stops at 3 no matter how many attempts are made.
+            killPassives(tropics);
+            ConfigSpawns.creatureSpawnMaxPassives = 3;
+            final Random capRand = new Random(7L);
+            int capSpawned = 0;
+            for (int attempt = 0; attempt < 50 && capSpawned < 10; ++attempt) {
+                capSpawned += spawner.trySpawnAt(
+                    tropics,
+                    capRand,
+                    SPAWN_PLATFORM_X + capRand.nextInt(SPAWN_PLATFORM_CHUNKS * 16),
+                    SPAWN_PLATFORM_Z + capRand.nextInt(SPAWN_PLATFORM_CHUNKS * 16));
+            }
+            assertTrue(
+                "cap stops spawning at the configured maximum",
+                countPassives(tropics) <= 3,
+                countPassives(tropics) + " passives with a cap of 3");
+            assertTrue("cap still lets some passives spawn", countPassives(tropics) >= 1, "no passives spawned at all");
+
+            // The real tick path: a FakePlayer in the world plus one END-phase server tick must spawn something.
+            killPassives(tropics);
+            ConfigSpawns.creatureSpawnMaxPassives = 1000;
+            final FakePlayer player = FakePlayerFactory.get(
+                tropics,
+                new GameProfile(
+                    UUID.nameUUIDFromBytes("tropicraft-gametest-spawner".getBytes("UTF-8")),
+                    "TCSpawnerTest"));
+            player.setPosition(SPAWN_PLATFORM_X + 32.5, surface + 1, SPAWN_PLATFORM_Z + 32.5);
+            tropics.playerEntities.add(player);
+            try {
+                for (int tick = 0; tick < 10 && countPassives(tropics) == 0; ++tick) {
+                    new TCSpawnEvents().tickServer(new TickEvent.ServerTickEvent(TickEvent.Phase.END));
+                }
+            } finally {
+                tropics.playerEntities.remove(player);
+                player.setDead();
+            }
+            assertTrue(
+                "server tick handler spawns passives near a player",
+                countPassives(tropics) >= 1,
+                "no passives spawned in 10 server ticks");
+        } catch (final Throwable t) {
+            t.printStackTrace();
+            fail("passive creatures spawn from the custom spawner", t.toString());
+        } finally {
+            ConfigSpawns.creatureSpawnIntervalTicks = savedInterval;
+            ConfigSpawns.creatureSpawnMaxPassives = savedMax;
+            ConfigSpawns.treeFrogBlueWeight = savedWeights[0];
+            ConfigSpawns.treeFrogGreenWeight = savedWeights[1];
+            ConfigSpawns.treeFrogRedWeight = savedWeights[2];
+            ConfigSpawns.treeFrogYellowWeight = savedWeights[3];
+            ConfigSpawns.vMonkeyWeight = savedWeights[4];
+            ConfigSpawns.iguanaWeight = savedWeights[5];
+            ConfigSpawns.failgullWeight = savedWeights[6];
+            new ConfigSpawns().hookUpdatedValues();
+            killPassives(tropics);
+        }
+    }
 
     private static void ok(final String name) {
         ++checks;

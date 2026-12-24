@@ -17,7 +17,6 @@ import CoroUtil.componentAI.jobSystem.JobBase;
 import CoroUtil.componentAI.jobSystem.JobPlay;
 import CoroUtil.componentAI.jobSystem.JobTamable;
 import CoroUtil.diplomacy.TeamTypes;
-import CoroUtil.util.CoroUtilBlock;
 
 public class VMonkey extends EntityCoroAI {
 
@@ -47,7 +46,10 @@ public class VMonkey extends EntityCoroAI {
         final int i = MathHelper.floor_double(this.posX);
         final int j = MathHelper.floor_double(this.boundingBox.minY);
         final int k = MathHelper.floor_double(this.posZ);
-        return CoroUtilBlock.isAir(this.worldObj.getBlock(i, j - 1, k))
+        // The block below must have a solid top, not be air: SpawnerAnimals.canCreatureTypeSpawnAtLocation
+        // (and PassiveCreatureSpawner.canPlaceHere) only ever offer a spot one block above a solid top, so
+        // requiring air below made the v-monkey unspawnable by any natural path.
+        return World.doesBlockHaveSolidTopSurface(this.worldObj, i, j - 1, k)
             && this.worldObj.getFullBlockLightValue(i, j, k) > 8
             && super.getCanSpawnHere();
     }
