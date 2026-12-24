@@ -4,6 +4,7 @@ import net.minecraftforge.common.MinecraftForge;
 import net.tropicraft.config.ConfigBiomes;
 import net.tropicraft.config.ConfigGenRates;
 import net.tropicraft.config.ConfigMisc;
+import net.tropicraft.config.ConfigSpawns;
 import net.tropicraft.drinks.MixerRecipes;
 import net.tropicraft.encyclopedia.Encyclopedia;
 import net.tropicraft.event.TCBlockEvents;
@@ -69,6 +70,9 @@ public class Tropicraft {
         ConfigMod.addConfigFile(event, "tc_biomes", (IConfigCategory) new ConfigBiomes());
         ConfigMod.addConfigFile(event, "tc_genrates", (IConfigCategory) new ConfigGenRates());
         ConfigMod.addConfigFile(event, "tc_misc", (IConfigCategory) new ConfigMisc());
+        // After tc_biomes: ConfigSpawns.hookUpdatedValues() builds the biome spawn lists, which read the
+        // rainforest biome IDs from ConfigBiomes.
+        ConfigMod.addConfigFile(event, "tc_spawns", (IConfigCategory) new ConfigSpawns());
         ColorHelper.init();
         TCFluidRegistry.init();
         TCBlockRegistry.init();

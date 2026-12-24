@@ -1,14 +1,17 @@
 package net.tropicraft.world.biomes;
 
+import java.util.List;
 import java.util.Random;
 
 import net.minecraft.block.Block;
+import net.minecraft.entity.EntityLiving;
 import net.minecraft.init.Blocks;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.BiomeGenBase;
 import net.minecraft.world.gen.feature.WorldGenTallGrass;
 import net.tropicraft.config.ConfigBiomes;
 import net.tropicraft.config.ConfigGenRates;
+import net.tropicraft.config.ConfigSpawns;
 import net.tropicraft.entity.hostile.EntityAshenHunter;
 import net.tropicraft.entity.hostile.EntityEIH;
 import net.tropicraft.entity.hostile.EntityTreeFrogBlue;
@@ -60,33 +63,182 @@ public class BiomeGenTropicraft extends BiomeGenBase {
         super(biomeID);
         this.sandBlock = Blocks.sand;
         this.sandMetadata = 0;
+        this.refreshSpawnLists();
+    }
+
+    /**
+     * Rebuilds the creature, monster, and water spawn lists from {@link ConfigSpawns}. Called from the
+     * constructor, and again whenever the spawn config changes (see {@link ConfigSpawns#hookUpdatedValues()}),
+     * so edits take effect without a restart. SpawnerAnimals reads these lists live, per spawn attempt.
+     */
+    public void refreshSpawnLists() {
         this.spawnableCreatureList.clear();
         this.spawnableMonsterList.clear();
         this.spawnableCaveCreatureList.clear();
         this.spawnableWaterCreatureList.clear();
-        if (biomeID == ConfigBiomes.rainforestMountainsID || biomeID == ConfigBiomes.rainforestHillsID
-            || biomeID == ConfigBiomes.rainforestPlainsID) {
-            this.spawnableMonsterList.add(new BiomeGenBase.SpawnListEntry(EntityTreeFrogBlue.class, 25, 1, 2));
-            this.spawnableMonsterList.add(new BiomeGenBase.SpawnListEntry(EntityTreeFrogGreen.class, 25, 1, 2));
-            this.spawnableMonsterList.add(new BiomeGenBase.SpawnListEntry(EntityTreeFrogRed.class, 25, 1, 2));
-            this.spawnableMonsterList.add(new BiomeGenBase.SpawnListEntry(EntityTreeFrogYellow.class, 25, 1, 2));
+        // Passive and ambient mobs live in the creature list, not the monster list: vanilla attempts creature
+        // spawns only every 400 ticks and caps them at 10 per 256 chunks, whereas monster spawns are attempted
+        // every tick against a cap of 70 - and that cap only counts IMob entities, which frogs, iguanas, and
+        // failgulls are not, so in the monster list they spawned without any cap at all (issue #63). The
+        // genuinely hostile mobs (creeper, EIH, skeleton, ashen hunter, spider) stay in the monster list.
+        final boolean rainforest = this.biomeID == ConfigBiomes.rainforestMountainsID
+            || this.biomeID == ConfigBiomes.rainforestHillsID || this.biomeID == ConfigBiomes.rainforestPlainsID;
+        if (rainforest) {
+            addSpawnEntry(
+                this.spawnableCreatureList,
+                EntityTreeFrogBlue.class,
+                ConfigSpawns.treeFrogBlueWeight,
+                ConfigSpawns.treeFrogBlueMinGroup,
+                ConfigSpawns.treeFrogBlueMaxGroup);
+            addSpawnEntry(
+                this.spawnableCreatureList,
+                EntityTreeFrogGreen.class,
+                ConfigSpawns.treeFrogGreenWeight,
+                ConfigSpawns.treeFrogGreenMinGroup,
+                ConfigSpawns.treeFrogGreenMaxGroup);
+            addSpawnEntry(
+                this.spawnableCreatureList,
+                EntityTreeFrogRed.class,
+                ConfigSpawns.treeFrogRedWeight,
+                ConfigSpawns.treeFrogRedMinGroup,
+                ConfigSpawns.treeFrogRedMaxGroup);
+            addSpawnEntry(
+                this.spawnableCreatureList,
+                EntityTreeFrogYellow.class,
+                ConfigSpawns.treeFrogYellowWeight,
+                ConfigSpawns.treeFrogYellowMinGroup,
+                ConfigSpawns.treeFrogYellowMaxGroup);
         }
-        this.spawnableMonsterList.add(new BiomeGenBase.SpawnListEntry(VMonkey.class, 20, 1, 3));
-        this.spawnableMonsterList.add(new BiomeGenBase.SpawnListEntry(EntityIguana.class, 20, 1, 1));
-        this.spawnableMonsterList.add(new BiomeGenBase.SpawnListEntry(EntityTropiCreeper.class, 2, 1, 2));
-        this.spawnableMonsterList.add(new BiomeGenBase.SpawnListEntry(EntityEIH.class, 10, 1, 1));
-        this.spawnableMonsterList.add(new BiomeGenBase.SpawnListEntry(EntityTropiSkeleton.class, 25, 1, 8));
-        this.spawnableMonsterList.add(new BiomeGenBase.SpawnListEntry(EntityAshenHunter.class, 2, 3, 12));
-        this.spawnableMonsterList.add(new BiomeGenBase.SpawnListEntry(Failgull.class, 30, 5, 15));
-        this.spawnableWaterCreatureList.add(new BiomeGenBase.SpawnListEntry(EntityTropicalFish.class, 10, 1, 12));
-        this.spawnableWaterCreatureList.add(new BiomeGenBase.SpawnListEntry(EntityEagleRay.class, 6, 1, 3));
-        this.spawnableWaterCreatureList.add(new BiomeGenBase.SpawnListEntry(EntitySeaTurtle.class, 6, 1, 3));
-        this.spawnableWaterCreatureList.add(new BiomeGenBase.SpawnListEntry(EntitySeahorse.class, 6, 1, 3));
-        this.spawnableWaterCreatureList.add(new BiomeGenBase.SpawnListEntry(EntityMarlin.class, 10, 1, 3));
-        this.spawnableWaterCreatureList.add(new BiomeGenBase.SpawnListEntry(EntityManOWar.class, 4, 1, 2));
-        this.spawnableWaterCreatureList.add(new BiomeGenBase.SpawnListEntry(EntityStarfish.class, 4, 1, 4));
-        this.spawnableWaterCreatureList.add(new BiomeGenBase.SpawnListEntry(EntitySeaUrchin.class, 4, 1, 4));
-        this.spawnableMonsterList.add(new BiomeGenBase.SpawnListEntry(SpiderAdult.class, 50, 1, 3));
+        addSpawnEntry(
+            this.spawnableCreatureList,
+            VMonkey.class,
+            ConfigSpawns.vMonkeyWeight,
+            ConfigSpawns.vMonkeyMinGroup,
+            ConfigSpawns.vMonkeyMaxGroup);
+        addSpawnEntry(
+            this.spawnableCreatureList,
+            EntityIguana.class,
+            ConfigSpawns.iguanaWeight,
+            ConfigSpawns.iguanaMinGroup,
+            ConfigSpawns.iguanaMaxGroup);
+        addSpawnEntry(
+            this.spawnableCreatureList,
+            Failgull.class,
+            ConfigSpawns.failgullWeight,
+            ConfigSpawns.failgullMinGroup,
+            ConfigSpawns.failgullMaxGroup);
+        addSpawnEntry(
+            this.spawnableMonsterList,
+            EntityTropiCreeper.class,
+            ConfigSpawns.tropiCreeperWeight,
+            ConfigSpawns.tropiCreeperMinGroup,
+            ConfigSpawns.tropiCreeperMaxGroup);
+        addSpawnEntry(
+            this.spawnableMonsterList, EntityEIH.class, ConfigSpawns.eihWeight, ConfigSpawns.eihMinGroup, ConfigSpawns.eihMaxGroup);
+        addSpawnEntry(
+            this.spawnableMonsterList,
+            EntityTropiSkeleton.class,
+            ConfigSpawns.tropiSkeletonWeight,
+            ConfigSpawns.tropiSkeletonMinGroup,
+            ConfigSpawns.tropiSkeletonMaxGroup);
+        addSpawnEntry(
+            this.spawnableMonsterList,
+            EntityAshenHunter.class,
+            ConfigSpawns.ashenHunterWeight,
+            ConfigSpawns.ashenHunterMinGroup,
+            ConfigSpawns.ashenHunterMaxGroup);
+        addSpawnEntry(
+            this.spawnableMonsterList,
+            SpiderAdult.class,
+            ConfigSpawns.spiderAdultWeight,
+            ConfigSpawns.spiderAdultMinGroup,
+            ConfigSpawns.spiderAdultMaxGroup);
+        addSpawnEntry(
+            this.spawnableWaterCreatureList,
+            EntityTropicalFish.class,
+            ConfigSpawns.tropicalFishWeight,
+            ConfigSpawns.tropicalFishMinGroup,
+            ConfigSpawns.tropicalFishMaxGroup);
+        addSpawnEntry(
+            this.spawnableWaterCreatureList,
+            EntityEagleRay.class,
+            ConfigSpawns.eagleRayWeight,
+            ConfigSpawns.eagleRayMinGroup,
+            ConfigSpawns.eagleRayMaxGroup);
+        addSpawnEntry(
+            this.spawnableWaterCreatureList,
+            EntitySeaTurtle.class,
+            ConfigSpawns.seaTurtleWeight,
+            ConfigSpawns.seaTurtleMinGroup,
+            ConfigSpawns.seaTurtleMaxGroup);
+        addSpawnEntry(
+            this.spawnableWaterCreatureList,
+            EntitySeahorse.class,
+            ConfigSpawns.seahorseWeight,
+            ConfigSpawns.seahorseMinGroup,
+            ConfigSpawns.seahorseMaxGroup);
+        addSpawnEntry(
+            this.spawnableWaterCreatureList,
+            EntityMarlin.class,
+            ConfigSpawns.marlinWeight,
+            ConfigSpawns.marlinMinGroup,
+            ConfigSpawns.marlinMaxGroup);
+        addSpawnEntry(
+            this.spawnableWaterCreatureList,
+            EntityManOWar.class,
+            ConfigSpawns.manOWarWeight,
+            ConfigSpawns.manOWarMinGroup,
+            ConfigSpawns.manOWarMaxGroup);
+        addSpawnEntry(
+            this.spawnableWaterCreatureList,
+            EntityStarfish.class,
+            ConfigSpawns.starfishWeight,
+            ConfigSpawns.starfishMinGroup,
+            ConfigSpawns.starfishMaxGroup);
+        addSpawnEntry(
+            this.spawnableWaterCreatureList,
+            EntitySeaUrchin.class,
+            ConfigSpawns.seaUrchinWeight,
+            ConfigSpawns.seaUrchinMinGroup,
+            ConfigSpawns.seaUrchinMaxGroup);
+    }
+
+    /**
+     * Adds one entry to a spawn list, guarding against nonsense config values: a weight of 0 or less disables
+     * the mob entirely (a zero-weight entry in the list would also break weighted selection if every weight
+     * were 0), a minimum group below 1 is clamped to 1, and a maximum below the minimum is raised to the
+     * minimum.
+     */
+    static void addSpawnEntry(
+        final List<BiomeGenBase.SpawnListEntry> list,
+        final Class<? extends EntityLiving> entityClass,
+        final int weight,
+        final int minGroup,
+        final int maxGroup) {
+        if (weight <= 0) {
+            return;
+        }
+        final int min = Math.max(1, minGroup);
+        final int max = Math.max(min, maxGroup);
+        list.add(new BiomeGenBase.SpawnListEntry(entityClass, weight, min, max));
+    }
+
+    /** Rebuilds the spawn lists of every Tropics biome instance that has been created so far. */
+    public static void refreshAllSpawnLists() {
+        for (final BiomeGenBase biome : new BiomeGenBase[] {
+            BiomeGenTropicraft.tropicsOcean,
+            BiomeGenTropicraft.tropics,
+            BiomeGenTropicraft.rainforestPlains,
+            BiomeGenTropicraft.rainforestHills,
+            BiomeGenTropicraft.rainforestMountains,
+            BiomeGenTropicraft.islandMountains,
+            BiomeGenTropicraft.tropicsRiver,
+            BiomeGenTropicraft.tropicsBeach,
+            BiomeGenTropicraft.tropicsLake }) {
+            if (biome instanceof BiomeGenTropicraft) {
+                ((BiomeGenTropicraft) biome).refreshSpawnLists();
+            }
+        }
     }
 
     public void decorate(final World world, final Random rand, final int x, final int z) {
