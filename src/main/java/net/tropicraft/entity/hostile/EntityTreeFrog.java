@@ -27,7 +27,9 @@ import io.netty.buffer.ByteBuf;
 public abstract class EntityTreeFrog extends EntityTropicraftAnimal
     implements IEntityAdditionalSpawnData, IRangedAttackMob {
 
-    /** Smallest gap, in ticks, between leaps. The old code rolled 0-3, so a frog could leap again almost immediately. */
+    /**
+     * Smallest gap, in ticks, between leaps. The old code rolled 0-3, so a frog could leap again almost immediately.
+     */
     static final int MIN_JUMP_DELAY = 4;
 
     /** Largest gap, in ticks, between leaps. */

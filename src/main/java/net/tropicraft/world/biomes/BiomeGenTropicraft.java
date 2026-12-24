@@ -82,7 +82,8 @@ public class BiomeGenTropicraft extends BiomeGenBase {
         // failgulls are not, so in the monster list they spawned without any cap at all (issue #63). The
         // genuinely hostile mobs (creeper, EIH, skeleton, ashen hunter, spider) stay in the monster list.
         final boolean rainforest = this.biomeID == ConfigBiomes.rainforestMountainsID
-            || this.biomeID == ConfigBiomes.rainforestHillsID || this.biomeID == ConfigBiomes.rainforestPlainsID;
+            || this.biomeID == ConfigBiomes.rainforestHillsID
+            || this.biomeID == ConfigBiomes.rainforestPlainsID;
         if (rainforest) {
             addSpawnEntry(
                 this.spawnableCreatureList,
@@ -134,7 +135,11 @@ public class BiomeGenTropicraft extends BiomeGenBase {
             ConfigSpawns.tropiCreeperMinGroup,
             ConfigSpawns.tropiCreeperMaxGroup);
         addSpawnEntry(
-            this.spawnableMonsterList, EntityEIH.class, ConfigSpawns.eihWeight, ConfigSpawns.eihMinGroup, ConfigSpawns.eihMaxGroup);
+            this.spawnableMonsterList,
+            EntityEIH.class,
+            ConfigSpawns.eihWeight,
+            ConfigSpawns.eihMinGroup,
+            ConfigSpawns.eihMaxGroup);
         addSpawnEntry(
             this.spawnableMonsterList,
             EntityTropiSkeleton.class,
@@ -209,12 +214,8 @@ public class BiomeGenTropicraft extends BiomeGenBase {
      * were 0), a minimum group below 1 is clamped to 1, and a maximum below the minimum is raised to the
      * minimum.
      */
-    static void addSpawnEntry(
-        final List<BiomeGenBase.SpawnListEntry> list,
-        final Class<? extends EntityLiving> entityClass,
-        final int weight,
-        final int minGroup,
-        final int maxGroup) {
+    static void addSpawnEntry(final List<BiomeGenBase.SpawnListEntry> list,
+        final Class<? extends EntityLiving> entityClass, final int weight, final int minGroup, final int maxGroup) {
         if (weight <= 0) {
             return;
         }
@@ -225,16 +226,10 @@ public class BiomeGenTropicraft extends BiomeGenBase {
 
     /** Rebuilds the spawn lists of every Tropics biome instance that has been created so far. */
     public static void refreshAllSpawnLists() {
-        for (final BiomeGenBase biome : new BiomeGenBase[] {
-            BiomeGenTropicraft.tropicsOcean,
-            BiomeGenTropicraft.tropics,
-            BiomeGenTropicraft.rainforestPlains,
-            BiomeGenTropicraft.rainforestHills,
-            BiomeGenTropicraft.rainforestMountains,
-            BiomeGenTropicraft.islandMountains,
-            BiomeGenTropicraft.tropicsRiver,
-            BiomeGenTropicraft.tropicsBeach,
-            BiomeGenTropicraft.tropicsLake }) {
+        for (final BiomeGenBase biome : new BiomeGenBase[] { BiomeGenTropicraft.tropicsOcean,
+            BiomeGenTropicraft.tropics, BiomeGenTropicraft.rainforestPlains, BiomeGenTropicraft.rainforestHills,
+            BiomeGenTropicraft.rainforestMountains, BiomeGenTropicraft.islandMountains, BiomeGenTropicraft.tropicsRiver,
+            BiomeGenTropicraft.tropicsBeach, BiomeGenTropicraft.tropicsLake }) {
             if (biome instanceof BiomeGenTropicraft) {
                 ((BiomeGenTropicraft) biome).refreshSpawnLists();
             }

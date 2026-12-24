@@ -2,8 +2,8 @@ package net.tropicraft.world.biomes;
 
 import java.util.List;
 
-import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.entity.EntityLiving;
+import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.world.biome.BiomeGenBase;
 import net.tropicraft.config.ConfigBiomes;
 import net.tropicraft.entity.hostile.EntityAshenHunter;
@@ -34,8 +34,8 @@ import org.junit.Test;
  */
 public class BiomeGenTropicraftSpawnTest {
 
-    private static BiomeGenBase.SpawnListEntry entryFor(
-        final List<BiomeGenBase.SpawnListEntry> list, final Class<? extends EntityLiving> entityClass) {
+    private static BiomeGenBase.SpawnListEntry entryFor(final List<BiomeGenBase.SpawnListEntry> list,
+        final Class<? extends EntityLiving> entityClass) {
         for (final BiomeGenBase.SpawnListEntry entry : list) {
             if (entry.entityClass == entityClass) {
                 return entry;
@@ -44,12 +44,8 @@ public class BiomeGenTropicraftSpawnTest {
         return null;
     }
 
-    private static void assertEntry(
-        final List<BiomeGenBase.SpawnListEntry> list,
-        final Class<? extends EntityLiving> entityClass,
-        final int weight,
-        final int minGroup,
-        final int maxGroup) {
+    private static void assertEntry(final List<BiomeGenBase.SpawnListEntry> list,
+        final Class<? extends EntityLiving> entityClass, final int weight, final int minGroup, final int maxGroup) {
         final BiomeGenBase.SpawnListEntry entry = entryFor(list, entityClass);
         Assert.assertNotNull("Expected " + entityClass.getSimpleName() + " in " + list, entry);
         Assert.assertEquals(entityClass.getSimpleName() + " weight", weight, entry.itemWeight);
@@ -57,11 +53,9 @@ public class BiomeGenTropicraftSpawnTest {
         Assert.assertEquals(entityClass.getSimpleName() + " max group", maxGroup, entry.maxGroupCount);
     }
 
-    private static void assertAbsent(
-        final List<BiomeGenBase.SpawnListEntry> list, final Class<? extends EntityLiving> entityClass) {
-        Assert.assertNull(
-            entityClass.getSimpleName() + " must not be in " + list,
-            entryFor(list, entityClass));
+    private static void assertAbsent(final List<BiomeGenBase.SpawnListEntry> list,
+        final Class<? extends EntityLiving> entityClass) {
+        Assert.assertNull(entityClass.getSimpleName() + " must not be in " + list, entryFor(list, entityClass));
     }
 
     private static int totalWeight(final List<BiomeGenBase.SpawnListEntry> list) {
@@ -127,24 +121,25 @@ public class BiomeGenTropicraftSpawnTest {
 
     @Test
     public void everyRainforestBiomeGetsFrogs() {
-        for (final int biomeID : new int[] {
-            ConfigBiomes.rainforestPlainsID, ConfigBiomes.rainforestHillsID, ConfigBiomes.rainforestMountainsID }) {
-            final List<BiomeGenBase.SpawnListEntry> creatures =
-                new BiomeGenTropicraft(biomeID).getSpawnableList(EnumCreatureType.creature);
+        for (final int biomeID : new int[] { ConfigBiomes.rainforestPlainsID, ConfigBiomes.rainforestHillsID,
+            ConfigBiomes.rainforestMountainsID }) {
+            final List<BiomeGenBase.SpawnListEntry> creatures = new BiomeGenTropicraft(biomeID)
+                .getSpawnableList(EnumCreatureType.creature);
             Assert.assertNotNull("Frogs expected in biome " + biomeID, entryFor(creatures, EntityTreeFrogGreen.class));
         }
         // islandMountains is a BiomeGenRainforest subclass but was never a frog biome.
-        final List<BiomeGenBase.SpawnListEntry> islandCreatures =
-            new BiomeGenTropicraft(ConfigBiomes.islandMountainsID).getSpawnableList(EnumCreatureType.creature);
+        final List<BiomeGenBase.SpawnListEntry> islandCreatures = new BiomeGenTropicraft(ConfigBiomes.islandMountainsID)
+            .getSpawnableList(EnumCreatureType.creature);
         assertAbsent(islandCreatures, EntityTreeFrogGreen.class);
     }
 
     @Test
     public void waterAndCaveListsAreUntouched() {
         final BiomeGenBase biome = new BiomeGenTropicraft(ConfigBiomes.tropicsID);
-        assertEntry(
-            biome.getSpawnableList(EnumCreatureType.waterCreature), EntityTropicalFish.class, 10, 1, 12);
-        Assert.assertTrue(biome.getSpawnableList(EnumCreatureType.ambient).isEmpty());
+        assertEntry(biome.getSpawnableList(EnumCreatureType.waterCreature), EntityTropicalFish.class, 10, 1, 12);
+        Assert.assertTrue(
+            biome.getSpawnableList(EnumCreatureType.ambient)
+                .isEmpty());
     }
 
     @Test

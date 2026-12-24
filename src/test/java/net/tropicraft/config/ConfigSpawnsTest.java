@@ -2,8 +2,8 @@ package net.tropicraft.config;
 
 import java.util.List;
 
-import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.entity.EntityLiving;
+import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.world.biome.BiomeGenBase;
 import net.tropicraft.entity.passive.EntityIguana;
 import net.tropicraft.entity.passive.Failgull;
@@ -61,8 +61,8 @@ public class ConfigSpawnsTest {
         new ConfigSpawns().hookUpdatedValues();
     }
 
-    private static BiomeGenBase.SpawnListEntry entryFor(
-        final List<BiomeGenBase.SpawnListEntry> list, final Class<? extends EntityLiving> entityClass) {
+    private static BiomeGenBase.SpawnListEntry entryFor(final List<BiomeGenBase.SpawnListEntry> list,
+        final Class<? extends EntityLiving> entityClass) {
         for (final BiomeGenBase.SpawnListEntry entry : list) {
             if (entry.entityClass == entityClass) {
                 return entry;
@@ -92,15 +92,17 @@ public class ConfigSpawnsTest {
         ConfigSpawns.tropicalFishWeight = 7;
 
         final BiomeGenBase biome = new BiomeGenTropicraft(ConfigBiomes.tropicsID);
-        final BiomeGenBase.SpawnListEntry iguana =
-            entryFor(biome.getSpawnableList(EnumCreatureType.creature), EntityIguana.class);
+        final BiomeGenBase.SpawnListEntry iguana = entryFor(
+            biome.getSpawnableList(EnumCreatureType.creature),
+            EntityIguana.class);
         Assert.assertNotNull(iguana);
         Assert.assertEquals(42, iguana.itemWeight);
         Assert.assertEquals(2, iguana.minGroupCount);
         Assert.assertEquals(5, iguana.maxGroupCount);
 
-        final BiomeGenBase.SpawnListEntry fish =
-            entryFor(biome.getSpawnableList(EnumCreatureType.waterCreature), EntityTropicalFish.class);
+        final BiomeGenBase.SpawnListEntry fish = entryFor(
+            biome.getSpawnableList(EnumCreatureType.waterCreature),
+            EntityTropicalFish.class);
         Assert.assertNotNull(fish);
         Assert.assertEquals(7, fish.itemWeight);
     }
@@ -110,11 +112,9 @@ public class ConfigSpawnsTest {
         ConfigSpawns.failgullWeight = 0;
 
         final BiomeGenBase biome = new BiomeGenTropicraft(ConfigBiomes.tropicsID);
-        Assert.assertNull(
-            entryFor(biome.getSpawnableList(EnumCreatureType.creature), Failgull.class));
+        Assert.assertNull(entryFor(biome.getSpawnableList(EnumCreatureType.creature), Failgull.class));
         // The other creature entries are unaffected.
-        Assert.assertNotNull(
-            entryFor(biome.getSpawnableList(EnumCreatureType.creature), EntityIguana.class));
+        Assert.assertNotNull(entryFor(biome.getSpawnableList(EnumCreatureType.creature), EntityIguana.class));
     }
 
     @Test
@@ -122,8 +122,7 @@ public class ConfigSpawnsTest {
         ConfigSpawns.failgullWeight = -3;
 
         final BiomeGenBase biome = new BiomeGenTropicraft(ConfigBiomes.tropicsID);
-        Assert.assertNull(
-            entryFor(biome.getSpawnableList(EnumCreatureType.creature), Failgull.class));
+        Assert.assertNull(entryFor(biome.getSpawnableList(EnumCreatureType.creature), Failgull.class));
     }
 
     @Test
@@ -134,14 +133,16 @@ public class ConfigSpawnsTest {
         ConfigSpawns.failgullMaxGroup = 2;
 
         final BiomeGenBase biome = new BiomeGenTropicraft(ConfigBiomes.tropicsID);
-        final BiomeGenBase.SpawnListEntry iguana =
-            entryFor(biome.getSpawnableList(EnumCreatureType.creature), EntityIguana.class);
+        final BiomeGenBase.SpawnListEntry iguana = entryFor(
+            biome.getSpawnableList(EnumCreatureType.creature),
+            EntityIguana.class);
         Assert.assertNotNull(iguana);
         Assert.assertEquals(1, iguana.minGroupCount);
         Assert.assertEquals(1, iguana.maxGroupCount);
 
-        final BiomeGenBase.SpawnListEntry failgull =
-            entryFor(biome.getSpawnableList(EnumCreatureType.creature), Failgull.class);
+        final BiomeGenBase.SpawnListEntry failgull = entryFor(
+            biome.getSpawnableList(EnumCreatureType.creature),
+            Failgull.class);
         Assert.assertNotNull(failgull);
         Assert.assertEquals(5, failgull.minGroupCount);
         Assert.assertEquals(5, failgull.maxGroupCount);
@@ -152,8 +153,9 @@ public class ConfigSpawnsTest {
         ConfigSpawns.iguanaWeight = 99;
         new ConfigSpawns().hookUpdatedValues();
 
-        final BiomeGenBase.SpawnListEntry iguana =
-            entryFor(BiomeGenTropicraft.tropics.getSpawnableList(EnumCreatureType.creature), EntityIguana.class);
+        final BiomeGenBase.SpawnListEntry iguana = entryFor(
+            BiomeGenTropicraft.tropics.getSpawnableList(EnumCreatureType.creature),
+            EntityIguana.class);
         Assert.assertNotNull(iguana);
         Assert.assertEquals(99, iguana.itemWeight);
     }
