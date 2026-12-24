@@ -36,6 +36,19 @@ public class BlockFruitLeaves extends BlockLeaves {
         }
     }
 
+    @Override
+    public int onBlockPlaced(final World world, final int x, final int y, final int z, final int side, final float hitX,
+        final float hitY, final float hitZ, final int metadata) {
+        // Leaves placed by a player are permanent. World generation bypasses this hook, so generated fruit-tree
+        // leaves keep vanilla decay.
+        return LeafDecay.persistentMetadata(metadata);
+    }
+
+    @Override
+    public void beginLeavesDecay(final World world, final int x, final int y, final int z) {
+        LeafDecay.requestDecay(world, x, y, z);
+    }
+
     public void dropBlockAsItemWithChance(final World par1World, final int x, final int y, final int z, final int meta,
         final float par6, final int par7) {
         if (!par1World.isRemote && par1World.rand.nextInt(3) == 0) {

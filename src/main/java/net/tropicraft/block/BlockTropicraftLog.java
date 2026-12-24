@@ -2,6 +2,7 @@ package net.tropicraft.block;
 
 import java.util.Random;
 
+import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.item.Item;
@@ -120,6 +121,26 @@ public class BlockTropicraftLog extends BlockTropicraftMulti {
                 return this.mahoganyEnd;
             }
             return this.mahoganySide;
+        }
+    }
+
+    @Override
+    public void breakBlock(final World world, final int x, final int y, final int z, final Block block,
+        final int metadata) {
+        super.breakBlock(world, x, y, z, block, metadata);
+        // This class does not extend vanilla BlockLog, so it does not inherit its nearby-leaf decay notification.
+        // Send the equivalent request ourselves, over a radius large enough to reach the wide tropical canopies.
+        // beginLeavesDecay on the leaf side skips permanent (player-placed) leaves.
+        if ((metadata & 0x1) == 0) {
+            LeafDecay.notifyLeavesNear(world, x, y, z, LeafDecay.PALM_NOTIFICATION_RADIUS, TCBlockRegistry.palmLeaves);
+        } else {
+            LeafDecay.notifyLeavesNear(
+                world,
+                x,
+                y,
+                z,
+                LeafDecay.MAHOGANY_NOTIFICATION_RADIUS,
+                TCBlockRegistry.rainforestLeaves);
         }
     }
 

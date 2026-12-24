@@ -10,6 +10,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.IIcon;
 import net.minecraft.world.IBlockAccess;
+import net.minecraft.world.World;
 import net.tropicraft.registry.TCBlockRegistry;
 import net.tropicraft.registry.TCCreativeTabRegistry;
 import net.tropicraft.util.TropicraftNames;
@@ -32,6 +33,42 @@ public class BlockRainforestLeaves extends BlockLeaves {
             .getEffectiveSide() == Side.CLIENT) {
             this.icons = new IIcon[2][];
         }
+    }
+
+    @Override
+    public int onBlockPlaced(final World world, final int x, final int y, final int z, final int side, final float hitX,
+        final float hitY, final float hitZ, final int metadata) {
+        // Leaves placed by a player are permanent. World generation bypasses this hook, so generated canopy
+        // leaves stay decayable.
+        return LeafDecay.persistentMetadata(metadata);
+    }
+
+    @Override
+    public void beginLeavesDecay(final World world, final int x, final int y, final int z) {
+        LeafDecay.requestDecay(world, x, y, z);
+    }
+
+    @Override
+    public void updateTick(final World world, final int x, final int y, final int z, final Random random) {
+        if (world.isRemote) {
+            return;
+        }
+        final int metadata = world.getBlockMetadata(x, y, z);
+        if (!LeafDecay.hasDecayRequest(metadata) || LeafDecay.isPersistent(metadata)) {
+            return;
+        }
+        // Variant 2 is the fruit-tree leaf variant; it keeps vanilla decay. Kapok and Mahogany canopies are wide
+        // and branchy, so vanilla's four-step leaf search decays intact trees. Give them a longer leaf path to a
+        // sustaining block instead, and decay only when no supporting structure remains reachable.
+        if ((metadata & LeafDecay.VARIANT_MASK) == 2) {
+            super.updateTick(world, x, y, z, random);
+            return;
+        }
+        if (LeafDecay.hasLeafPathToSustainingBlock(world, x, y, z, LeafDecay.MAX_LEAF_PATH)) {
+            LeafDecay.clearDecayRequest(world, x, y, z, metadata);
+            return;
+        }
+        LeafDecay.removeLeaf(this, world, x, y, z, metadata);
     }
 
     public int damageDropped(final int meta) {
